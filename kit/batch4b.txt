@@ -1,0 +1,4 @@
+# Missed earlier: off only for the unused user 10, still on for user 0
+com.tcl.logkit                       # log upload
+com.tcl.t_solo                       # "listen alone" headphones feature
+com.tcl.airplay2                     # AirPlay (owner: off)

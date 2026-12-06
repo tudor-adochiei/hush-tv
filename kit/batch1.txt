@@ -1,0 +1,8 @@
+# TCL promo, demo and pushed content
+com.tcl.dashboard
+com.tcl.messagebox
+com.tcl.tv.tclhome_passive
+com.tcl.exhibit
+com.tcl.esticker
+com.tcl.ocean.instructions
+com.tcl.repairguide

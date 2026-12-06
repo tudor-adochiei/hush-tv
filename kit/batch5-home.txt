@@ -1,0 +1,3 @@
+# Home takeover, only after the new launcher is Home
+# com.google.android.apps.tv.launcherx  # KEPT enabled: owns the gear panel and YouTube button; new Home redirects (stock_home_redirect), background-restricted
+com.google.android.tungsten.setupwraith

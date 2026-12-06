@@ -1,0 +1,7 @@
+# Casting, mirroring and TCL streamed channels the owner does not use
+com.google.android.apps.mediashell   # Chromecast
+com.mediatek.AirplayAPK
+com.mediatek.airplaydaemon
+com.tcl.miracast
+com.tcl.channelplus                  # TCL Live
+com.tcl.waterfall.overseas           # TCL Channel

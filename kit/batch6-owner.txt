@@ -1,0 +1,2 @@
+# Owner: remove Media Player from the TV (USB file player)
+com.tcl.ui_mediaCenter

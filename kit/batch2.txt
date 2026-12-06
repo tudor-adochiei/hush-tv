@@ -1,0 +1,8 @@
+# Telemetry, account nags, Android ad services
+com.tcl.usercenter
+com.google.android.feedback
+com.android.tv.feedbackconsent
+com.android.adservices.api
+com.android.ondevicepersonalization.services
+com.android.federatedcompute.services
+com.tcl.guard

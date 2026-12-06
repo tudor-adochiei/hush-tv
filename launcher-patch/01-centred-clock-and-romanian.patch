@@ -1,0 +1,279 @@
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/ClockScene.java b/launcher/app/src/main/java/com/gathin/tvhome/ClockScene.java
+index 116d443e..6a28eb37 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/ClockScene.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/ClockScene.java
+@@ -50,6 +50,8 @@ final class ClockScene {
+     private int glowColor;
+     /** clock_wallpaper: a picture replaced the coloured glow. */
+     private boolean wallpaperShown;
++    /** clock_centered: the clock stays in the middle instead of moving every minute (LCD panels). */
++    private boolean centered;
+     /** clock_glow false: plain black behind the clock, whether or not a picture shows. */
+     private boolean glowOff;
+     /** clock_wallpaper: the picture start() decodes, its darkening, and the resources to draw it with. */
+@@ -125,6 +127,7 @@ final class ClockScene {
+         }
+         // clock_glow false: plain black behind the clock (OLED); the clock itself still moves every minute.
+         glowOff = !cfg.clockGlow;
++        centered = cfg.clockCentered;
+         if (glowOff) ambient.setBackground(null);
+         if (!cfg.clockWallpaper) return;
+         // What Home plays, and Config puts the single wallpaper in it when a theme has no collection.
+@@ -228,6 +231,7 @@ final class ClockScene {
+     }
+ 
+     private void moveClock() {
++        if (centered) return;   // clock_centered: it stays put, so no fade out and back in either
+         content.animate().alpha(0f).setDuration(900).withLayer().withEndAction(() -> {
+             placeClock();
+             content.animate().alpha(1f).setDuration(1200).withLayer().start();
+@@ -239,8 +243,8 @@ final class ClockScene {
+         View parent = (View) content.getParent();
+         int maxX = Math.max(0, parent.getWidth() - content.getWidth());
+         int maxY = Math.max(0, parent.getHeight() - content.getHeight());
+-        float x = maxX * (0.1f + 0.8f * random.nextFloat());
+-        float y = maxY * (0.1f + 0.8f * random.nextFloat());
++        float x = centered ? maxX / 2f : maxX * (0.1f + 0.8f * random.nextFloat());
++        float y = centered ? maxY / 2f : maxY * (0.1f + 0.8f * random.nextFloat());
+         content.setX(x);
+         content.setY(y);
+         if (parent.getWidth() > 0 && parent.getHeight() > 0) {
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/Config.java b/launcher/app/src/main/java/com/gathin/tvhome/Config.java
+index e9cfccd9..b87922d9 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/Config.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/Config.java
+@@ -281,6 +281,9 @@ final class Config {
+     final int clockWallpaperDim;
+     /** The clock screensaver's coloured glow; false leaves the clock on plain black, e.g. for an OLED (config.xml, clock_glow). */
+     final boolean clockGlow;
++    /** The clock screensaver stays in the middle of the screen instead of moving every minute; for LCD panels,
++     *  which do not burn in (config.xml, clock_centered). */
++    final boolean clockCentered;
+     /** Every app in the dock's row, which scrolls sideways, and no grid below it (config.xml, single_row); needs dock_row. */
+     final boolean singleRow;
+     /** With single_row, the band runs behind every app in the row, not only the dock apps (config.xml, dock_band_all). */
+@@ -299,7 +302,7 @@ final class Config {
+                    List<RaceWeekend.Race> raceCalendar, boolean cinematicHome, boolean ambientGlow, boolean appGlow, boolean fadeRows, int homeIdleClockMinutes,
+                    boolean keyFilter, boolean dockGlass, String glowStyle, boolean wallpaperCaptions,
+                    boolean handleViewInputs, boolean tileMenu, boolean dockEvenPadding, boolean dockBand, boolean cinematicDots, boolean cinematicWhiteFocus, boolean wifiStatusColor, int cinematicScrim, int cinematicArt,
+-                   Map<String, Set<String>> wallpaperMoods, boolean gamepadPassthrough, boolean consumeVolumeKeys, boolean volumePausesFilter, boolean homeIgnoreChannelKeys, boolean powerOnHome, boolean homeLongPressHome, boolean wifiStatusWarnings, List<String> topBarApps, boolean showGreeting, boolean headerWhite, boolean clockWallpaper, int clockWallpaperDim, boolean clockGlow, String glassStyle, boolean singleRow, boolean dockBandAll, boolean lunarDate, int lunarUtcOffset, boolean dateBelowClock, boolean vpnPill, String locale, boolean powerOnHomeAlways, boolean inputsConnectedOnly, boolean inputsCecStateOnly,
++                   Map<String, Set<String>> wallpaperMoods, boolean gamepadPassthrough, boolean consumeVolumeKeys, boolean volumePausesFilter, boolean homeIgnoreChannelKeys, boolean powerOnHome, boolean homeLongPressHome, boolean wifiStatusWarnings, List<String> topBarApps, boolean showGreeting, boolean headerWhite, boolean clockWallpaper, int clockWallpaperDim, boolean clockGlow, boolean clockCentered, String glassStyle, boolean singleRow, boolean dockBandAll, boolean lunarDate, int lunarUtcOffset, boolean dateBelowClock, boolean vpnPill, String locale, boolean powerOnHomeAlways, boolean inputsConnectedOnly, boolean inputsCecStateOnly,
+                    int openOnStartNetworkWait, boolean openOnStartOnWake, boolean iconOnlyVpn, String clockFormat, boolean backOpensClock, boolean glowSnap,
+                    boolean settingsKeyClearTask, boolean settingsButtonPanel) {
+         this.handleViewInputs = handleViewInputs;
+@@ -417,6 +420,7 @@ final class Config {
+         this.clockWallpaper = clockWallpaper;
+         this.clockWallpaperDim = clockWallpaperDim;
+         this.clockGlow = clockGlow;
++        this.clockCentered = clockCentered;
+         this.singleRow = singleRow;
+         this.dockBandAll = dockBandAll;
+         this.glowStyle = glowStyle(glowStyle);
+@@ -551,6 +555,7 @@ final class Config {
+         boolean clockWallpaper = res.getBoolean(R.bool.clock_wallpaper);
+         int clockWallpaperDim = res.getInteger(R.integer.clock_wallpaper_dim);
+         boolean clockGlow = res.getBoolean(R.bool.clock_glow);
++        boolean clockCentered = res.getBoolean(R.bool.clock_centered);
+         String glassStyle = res.getString(R.string.glass_style);
+         boolean singleRow = res.getBoolean(R.bool.single_row);
+         boolean dockBandAll = res.getBoolean(R.bool.dock_band_all);
+@@ -669,6 +674,7 @@ final class Config {
+             clockWallpaper = bool(json, "clock_wallpaper", clockWallpaper);
+             clockWallpaperDim = integer(json, "clock_wallpaper_dim", clockWallpaperDim, 0, 90);
+             clockGlow = bool(json, "clock_glow", clockGlow);
++            clockCentered = bool(json, "clock_centered", clockCentered);
+             singleRow = bool(json, "single_row", singleRow);
+             dockBandAll = bool(json, "dock_band_all", dockBandAll);
+             glowStyle = string(json, "glow_style", glowStyle);
+@@ -734,7 +740,7 @@ final class Config {
+                 Math.max(0, idleClockMinutes), keyFilter, dockGlass, glowStyle, wallpaperCaptions, handleViewInputs, tileMenu, dockEvenPadding,
+                 dockBand, cinematicDots, cinematicWhiteFocus, wifiStatusColor, cinematicScrim, cinematicArt, wallpaperMoods, gamepadPassthrough,
+                 consumeVolumeKeys, volumePausesFilter, homeIgnoreChannelKeys, powerOnHome, homeLongPressHome, wifiStatusWarnings, topBarApps, showGreeting, headerWhite, clockWallpaper,
+-                Math.max(0, Math.min(90, clockWallpaperDim)), clockGlow, glassStyle, singleRow && dockRow, dockBandAll, lunar, lunarOffset,
++                Math.max(0, Math.min(90, clockWallpaperDim)), clockGlow, clockCentered, glassStyle, singleRow && dockRow, dockBandAll, lunar, lunarOffset,
+                 dateBelowClock, vpnPill, locale, powerOnHomeAlways, inputsConnectedOnly, inputsCecStateOnly,
+                 Math.max(0, Math.min(600, openOnStartNetworkWait)), openOnStartOnWake, iconOnlyVpn, clockFormat, backOpensClock, glowSnap,
+                 settingsKeyClearTask, settingsButtonPanel);
+diff --git a/launcher/app/src/main/res/values-ro/strings.xml b/launcher/app/src/main/res/values-ro/strings.xml
+new file mode 100644
+index 00000000..ccb71197
+--- /dev/null
++++ b/launcher/app/src/main/res/values-ro/strings.xml
+@@ -0,0 +1,155 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="app_name">Acasă</string>
++    <string name="inputs">Surse</string>
++    <string name="wifi">Wi-Fi</string>
++    <string name="settings">Setări</string>
++    <string name="choose_input">Surse</string>
++    <string name="connected">Conectat</string>
++    <string name="standby">În așteptare</string>
++    <string name="not_connected">Niciun dispozitiv</string>
++    <string name="live_tv">TV în direct</string>
++    <string name="no_inputs">Nu s-a găsit nicio sursă</string>
++    <string name="more_inputs">Mai multe surse</string>
++    <string name="good_morning">Bună dimineața</string>
++    <string name="good_afternoon">Bună ziua</string>
++    <string name="good_evening">Bună seara</string>
++    <string name="good_forenoon">Bună ziua</string>
++    <string name="good_night">Noapte bună</string>
++    <string name="festival_dussehra_greeting">Dussehra fericit</string>
++    <string name="festival_diwali_greeting">Diwali fericit</string>
++    <string name="festival_halloween_greeting">Halloween fericit</string>
++    <string name="ethernet">Ethernet</string>
++    <string name="offline">Offline</string>
++    <string name="not_available">Indisponibil pe acest televizor</string>
++    <string name="cant_open">Nu se poate deschide %1$s</string>
++    <string name="date_format">EEEE  d MMMM</string>
++    <string name="shamsi_month_farvardin">Farvardin</string>
++    <string name="shamsi_month_ordibehesht">Ordibehesht</string>
++    <string name="shamsi_month_khordad">Khordad</string>
++    <string name="shamsi_month_tir">Tir</string>
++    <string name="shamsi_month_mordad">Mordad</string>
++    <string name="shamsi_month_shahrivar">Shahrivar</string>
++    <string name="shamsi_month_mehr">Mehr</string>
++    <string name="shamsi_month_aban">Aban</string>
++    <string name="shamsi_month_azar">Azar</string>
++    <string name="shamsi_month_dey">Dey</string>
++    <string name="shamsi_month_bahman">Bahman</string>
++    <string name="shamsi_month_esfand">Esfand</string>
++    <string name="stats_cpu">CPU %1$d%%</string>
++    <string name="stats_memory">Memorie %1$d / %2$d MB</string>
++    <string name="stats_storage">Spațiu liber: %1$s</string>
++    <string name="storage_gb_whole">%1$.0f GB</string>
++    <string name="storage_gb_decimal">%1$.1f GB</string>
++    <string name="dream_name">Ceas</string>
++    <string name="vpn">VPN</string>
++    <string name="vpn_off">VPN oprit</string>
++    <string name="home_settings">Alege ecranul de pornire</string>
++    <string name="home_settings_help">Alege ecranul de pornire original pentru a nu mai folosi CleanYourTV, sau CleanYourTV pentru a reveni la el. Launcherul original trebuie să fie activat, iar televizorul trebuie să ofere o listă de ecrane de pornire; dacă l-ai dezactivat, rulează mai întâi scriptul de restaurare.</string>
++    <string name="launcher_settings">Setările launcherului</string>
++    <string name="native_settings">Setările televizorului</string>
++    <string name="columns_label">Aplicații pe rând</string>
++    <string name="rows_below_dock_label">Rânduri sub bară</string>
++    <string name="dock_opacity_label">Opacitatea barei</string>
++    <string name="wallpaper_label">Fundal</string>
++    <string name="wallpaper_state">Fundal: %1$s</string>
++    <string name="wallpaper_none">Niciunul</string>
++    <string name="wallpaper_applied">Fundal schimbat</string>
++    <string name="wallpaper_theme_default">Cel al temei</string>
++    <string name="animations_state">Animații: %1$s</string>
++    <string name="advanced_effects">Efecte avansate</string>
++    <string name="advanced_effects_state">Efecte avansate: %1$s</string>
++    <string name="open_on_start_label">Deschide la pornire</string>
++    <string name="open_on_start_state">Deschide la pornire: %1$s</string>
++    <string name="advanced_effects_warning">Adaugă o placă ridicată, mărirea pictogramei și tranziții line de culoare. Poate folosi mai multă memorie; diferența reală depinde de televizor.</string>
++    <string name="follow_theme">Urmează tema (șterge alegerile făcute pe TV)</string>
++    <string name="follow_theme_hint">Folosește setările de aspect și mișcare ale temei actuale sau pe cele implicite. Trimiterea sau resetarea unei teme șterge și alegerile făcute pe TV.</string>
++    <string name="tv_settings">Setările de sistem ale televizorului</string>
++    <string name="quick_picture">Imagine</string>
++    <string name="quick_network">Rețea</string>
++    <string name="quick_apps">Aplicații</string>
++    <string name="quick_apps_hint">Reactivează</string>
++    <string name="on">Pornit</string>
++    <string name="off">Oprit</string>
++    <string name="enable">Activează</string>
++    <string name="input_key_service_description">Deschide lista de surse când este apăsat butonul Input al telecomenzii.</string>
++    <string name="home_key_name">Butonul Acasă</string>
++    <string name="home_key_description">Face ca butonul Acasă al telecomenzii să deschidă acest launcher.</string>
++    <string name="card_prompt_title">Card nou de la %1$s</string>
++    <string name="card_prompt_body">%1$s poate afișa un card pe ecranul de pornire. Dacă îl lași ascuns, placa obișnuită a aplicației rămâne neschimbată.</string>
++    <string name="card_prompt_names">Cardul se numește „%1$s”. Aplicația este „%2$s”.</string>
++    <string name="card_prompt_resigned">%1$s a fost actualizată cu o altă cheie de semnare, așa că răspunsul tău anterior nu mai este valabil. Decide din nou pentru cardul ei.</string>
++    <string name="card_prompt_relabelled">%1$s a schimbat numele cardului de când ai decis. Decide din nou.</string>
++    <string name="card_prompt_hint">Poți schimba asta mai târziu: ține apăsat OK pe Setări, apoi alege Carduri de module.</string>
++    <string name="card_prompt_identity">%1$s, cheia %2$s</string>
++    <string name="card_keep_hidden">Lasă ascuns</string>
++    <string name="card_show">Arată cardul</string>
++    <string name="card_not_saved">Alegerea nu a putut fi salvată</string>
++    <string name="module_cards">Carduri de module</string>
++    <string name="no_module_cards">Niciun card de modul instalat</string>
++    <string name="card_app_name">Aplicație: %1$s</string>
++    <string name="card_state_shown">Afișat</string>
++    <string name="card_state_over_limit">Afișat, peste limita de 8</string>
++    <string name="card_state_hidden">Ascuns</string>
++    <string name="card_state_new">Nou</string>
++    <string name="card_state_new_key">Cheie nouă</string>
++    <string name="card_state_new_label">Nume nou</string>
++    <string name="dock_edit">Editează bara</string>
++    <string name="power_menu">Repornește…</string>
++    <string name="dock_edit_hint">Alege locul din bară pe care vrei să-l schimbi și apasă OK. Înapoi pentru a termina.</string>
++    <string name="dock_edit_pick_app">Acum alege aplicația pe care o pui acolo și apasă OK. Înapoi pentru a alege alt loc.</string>
++    <string name="tile_add_to_dock">Adaugă în bară</string>
++    <string name="tile_replace_in_dock">Înlocuiește cu altă aplicație</string>
++    <string name="dock_edit_pick_place">Alege locul din bară pentru această aplicație și apasă OK. Înapoi pentru a anula.</string>
++    <string name="reorder">Reordonează aplicațiile</string>
++    <string name="tile_move">Mută</string>
++    <string name="reorder_hint">OK ridică o aplicație, săgețile o mută, Înapoi o așază. Încă o dată Înapoi pentru a termina.</string>
++    <string name="reorder_not_saved">Noua ordine nu a putut fi salvată</string>
++    <string name="app_library">Toate aplicațiile</string>
++    <string name="library_empty">Nu s-au găsit aplicații</string>
++    <string name="library_on_home">Pe ecranul Acasă</string>
++    <string name="library_add_home">Adaugă pe Acasă</string>
++    <string name="library_remove_shortcut">Elimină de pe Acasă</string>
++    <string name="library_open">Deschide</string>
++    <string name="library_app_info">Informații aplicație</string>
++    <string name="library_save_failed">Scurtătura nu a putut fi salvată</string>
++    <string name="library_recent">Nou · Adaugă pe Acasă</string>
++    <string name="library_hint_add">Apasă pentru a adăuga pe Acasă · Ține apăsat pentru opțiuni</string>
++    <string name="library_hint_open">Apasă pentru a deschide · Ține apăsat pentru opțiuni</string>
++    <plurals name="library_app_count">
++        <item quantity="one">%1$d aplicație</item>
++        <item quantity="few">%1$d aplicații</item>
++        <item quantity="other">%1$d de aplicații</item>
++    </plurals>
++    <string name="greeting_with_name">%1$s, %2$s</string>
++
++    <string name="race_kicker">Etapa %1$d · %2$s · %3$s</string>
++    <string name="race_kicker_no_place">Etapa %1$d · %2$s</string>
++    <string name="race_next">%1$s în %2$s</string>
++    <string name="race_lights_out">Startul în %1$s</string>
++    <string name="race_live">%1$s · în direct</string>
++    <string name="race_finished">Steagul în carouri</string>
++    <string name="race_practice_1">Antrenamentul 1</string>
++    <string name="race_practice_2">Antrenamentul 2</string>
++    <string name="race_practice_3">Antrenamentul 3</string>
++    <string name="race_sprint_qualifying">Calificări sprint</string>
++    <string name="race_sprint">Sprint</string>
++    <string name="race_qualifying">Calificări</string>
++    <string name="race_race">Cursă</string>
++    <string name="race_practice_1_short">FP1</string>
++    <string name="race_practice_2_short">FP2</string>
++    <string name="race_practice_3_short">FP3</string>
++    <string name="race_sprint_qualifying_short">SQ</string>
++    <string name="race_sprint_short">SPRINT</string>
++    <string name="race_qualifying_short">CALIF</string>
++    <string name="race_race_short">CURSĂ</string>
++    <string name="race_countdown_minutes">%1$d min</string>
++    <string name="race_countdown_hours">%1$dh %2$dm</string>
++    <string name="race_countdown_days">%1$dz %2$dh</string>
++    <!-- Android writes the time itself, capitalised ("Acum 5 minute", "Ieri, 21:40"), hence the colon. -->
++    <string name="last_opened">Deschis ultima dată: %1$s</string>
++    <string name="game_live">În direct acum</string>
++    <string name="clock_format_system">Sistem</string>
++    <string name="clock_format_12">12 ore</string>
++    <string name="clock_format_24">24 de ore</string>
++</resources>
+diff --git a/launcher/app/src/main/res/xml/locales_config.xml b/launcher/app/src/main/res/xml/locales_config.xml
+index 8f5465ef..0c0e7258 100644
+--- a/launcher/app/src/main/res/xml/locales_config.xml
++++ b/launcher/app/src/main/res/xml/locales_config.xml
+@@ -38,4 +38,5 @@
+     <locale android:name="sv" />
+     <locale android:name="ast" />
+     <locale android:name="hu" />
++    <locale android:name="ro" />
+ </locale-config>
+diff --git a/themes/README.md b/themes/README.md
+index ab7bce75..f43fb3c0 100644
+--- a/themes/README.md
++++ b/themes/README.md
+@@ -205,6 +205,7 @@ A new key needs one there in the same pull request.
+ | `clock_wallpaper` | bool | The clock screensaver over Home's wallpaper instead of black with a coloured glow; the clock still moves every minute (`false` by default) |
+ | `clock_wallpaper_dim` | 0 to 90 | How dark that wallpaper is behind the clock, in percent (50 by default) |
+ | `clock_glow` | bool | The clock screensaver's coloured glow (`true` by default); `false` leaves the moving clock on plain black, e.g. for an OLED |
++| `clock_centered` | bool | The clock screensaver stays in the middle of the screen instead of moving to a new spot every minute. For LCD panels, which do not burn in; leave it off on an OLED (`false` by default) |
+ | `glow_style` | string | Shape of the glow behind the focused app, in its colour: `radial` (default) or `horizon`, the colour washing down from the top edge to black; the cinematic shelf keeps its own. Any other value falls back to `radial`; there is no value for "none", so a theme without a glow sets `ambient_glow` and `app_glow` to `false` |
+ | `glass_style` | string | Look of the focus highlight: `glass` (default: a translucent slab with a bright top sheen, a crisp rim and a faint outer glow), `rim` (the crisp rim alone, no sheen, fill or glow, for a quiet focus over a wallpaper) or `halo` (the rim with a lighter outer glow). Any other value falls back to `glass` |
+ | `cinematic_home` | bool | Cinematic top shelf: the focused dock app's artwork, softened, fills the top of the screen in its colour, with a larger name, "Last opened" (apps opened from Home), dock position dots, a focus glow in the app's colour and a translucent dock band; off by default |

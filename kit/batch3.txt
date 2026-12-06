@@ -1,0 +1,14 @@
+# Extras, duplicates and preloaded apps the owner does not use
+com.tcl.hearaid
+com.tcl.smartalexa
+com.google.android.play.games
+com.android.printspooler
+com.tcl.android.webview
+com.mediatek.support.webview
+com.tcl.gamebar                      # no console
+com.google.android.youtube.tvkids
+com.google.android.youtube.tvmusic
+com.famousbluemedia.yokee
+# com.tcl.browser                    # BrowseHere: re-enabled by the owner
+com.tcl.notereminder
+tv.wuaki.apptv                       # Rakuten TV
